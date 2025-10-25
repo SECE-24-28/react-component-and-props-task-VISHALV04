@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule - Campus Shuttle Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; }
+        
+        .navbar { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding: 1rem 0; position: fixed; width: 100%; top: 0; z-index: 1000; box-shadow: 0 2px 20px rgba(0,0,0,0.1); }
+        .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: #2c3e50; }
+        .nav-links { display: flex; list-style: none; gap: 2rem; }
+        .nav-links a { text-decoration: none; color: #2c3e50; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover, .nav-links a.active { color: #3498db; }
+        
+        .container { max-width: 1200px; margin: 100px auto 2rem; padding: 0 2rem; }
+        .page-header { text-align: center; margin-bottom: 3rem; }
+        .page-header h1 { font-size: 2.5rem; color: #2c3e50; margin-bottom: 0.5rem; }
+        .page-header p { color: #7f8c8d; font-size: 1.1rem; }
+        
+        .schedule-tabs { display: flex; justify-content: center; margin-bottom: 3rem; background: white; border-radius: 15px; padding: 0.5rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .tab { padding: 1rem 2rem; border: none; background: none; cursor: pointer; border-radius: 10px; font-weight: 600; transition: all 0.3s; }
+        .tab.active { background: #3498db; color: white; }
+        .tab:hover:not(.active) { background: #f8f9fa; }
+        
+        .schedule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem; margin-bottom: 3rem; }
+        .schedule-card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .schedule-header { padding: 2rem; background: linear-gradient(135deg, #3498db, #2980b9); color: white; }
+        .schedule-header h3 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .schedule-header p { opacity: 0.9; }
+        .schedule-content { padding: 2rem; }
+        .time-slot { display: flex; align-items: center; justify-content: space-between; padding: 1rem; margin-bottom: 0.5rem; background: #f8f9fa; border-radius: 8px; }
+        .time { font-weight: bold; color: #2c3e50; }
+        .frequency { color: #7f8c8d; font-size: 0.9rem; }
+        .next-arrival { background: #d5f4e6; color: #27ae60; }
+        
+        .current-time { background: white; border-radius: 15px; padding: 2rem; text-align: center; margin-bottom: 3rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .current-time h2 { color: #2c3e50; margin-bottom: 1rem; }
+        .clock { font-size: 3rem; font-weight: bold; color: #3498db; margin-bottom: 1rem; }
+        .date { color: #7f8c8d; font-size: 1.1rem; }
+        
+        .alerts { background: white; border-radius: 15px; padding: 2rem; margin-bottom: 3rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .alert { display: flex; align-items: center; gap: 1rem; padding: 1rem; margin-bottom: 1rem; border-radius: 8px; }
+        .alert.info { background: #d6eaf8; color: #2980b9; }
+        .alert.warning { background: #fdeaa7; color: #f39c12; }
+        .alert.success { background: #d5f4e6; color: #27ae60; }
+        .alert-icon { font-size: 1.5rem; }
+        
+        @media (max-width: 768px) {
+            .schedule-tabs { flex-wrap: wrap; }
+            .schedule-grid { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🚌 Campus Shuttle</div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/routes">Routes</a></li>
+                <li><a href="/schedule" class="active">Schedule</a></li>
+                <li><a href="/contact">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Shuttle Schedules</h1>
+            <p>View departure times and frequencies for all campus routes</p>
+        </div>
+
+        <div class="current-time">
+            <h2>Current Time</h2>
+            <div class="clock" id="currentTime">12:34 PM</div>
+            <div class="date" id="currentDate">Monday, December 16, 2024</div>
+        </div>
+
+        <div class="schedule-tabs">
+            <button class="tab active" onclick="showSchedule('weekday')">Weekdays</button>
+            <button class="tab" onclick="showSchedule('weekend')">Weekends</button>
+            <button class="tab" onclick="showSchedule('holiday')">Holidays</button>
+        </div>
+
+        <div class="alerts">
+            <h2 style="margin-bottom: 1.5rem; color: #2c3e50;">Service Alerts</h2>
+            <div class="alert info">
+                <div class="alert-icon"><i class="fas fa-info-circle"></i></div>
+                <div>
+                    <strong>Normal Service</strong>
+                    <p>All routes operating on regular schedule</p>
+                </div>
+            </div>
+            <div class="alert warning">
+                <div class="alert-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div>
+                    <strong>Weather Advisory</strong>
+                    <p>Possible delays due to snow conditions - allow extra time</p>
+                </div>
+            </div>
+            <div class="alert success">
+                <div class="alert-icon"><i class="fas fa-check-circle"></i></div>
+                <div>
+                    <strong>Extended Hours</strong>
+                    <p>Main Campus Loop running until midnight during finals week</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="weekday-schedule" class="schedule-grid">
+            <div class="schedule-card">
+                <div class="schedule-header">
+                    <h3>Main Campus Loop</h3>
+                    <p>Monday - Friday: 6:00 AM - 11:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot next-arrival">
+                        <div class="time">12:45 PM</div>
+                        <div class="frequency">Next arrival in 11 min</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:00 PM</div>
+                        <div class="frequency">Every 15 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:15 PM</div>
+                        <div class="frequency">Every 15 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:30 PM</div>
+                        <div class="frequency">Every 15 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:45 PM</div>
+                        <div class="frequency">Every 15 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">2:00 PM</div>
+                        <div class="frequency">Every 15 minutes</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="schedule-card">
+                <div class="schedule-header" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                    <h3>Dormitory Express</h3>
+                    <p>Monday - Friday: 7:00 AM - 10:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot next-arrival">
+                        <div class="time">12:50 PM</div>
+                        <div class="frequency">Next arrival in 16 min</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:10 PM</div>
+                        <div class="frequency">Every 20 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:30 PM</div>
+                        <div class="frequency">Every 20 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:50 PM</div>
+                        <div class="frequency">Every 20 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">2:10 PM</div>
+                        <div class="frequency">Every 20 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">2:30 PM</div>
+                        <div class="frequency">Every 20 minutes</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="schedule-card">
+                <div class="schedule-header" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+                    <h3>Parking Shuttle</h3>
+                    <p>Monday - Friday: 6:30 AM - 9:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot next-arrival">
+                        <div class="time">12:40 PM</div>
+                        <div class="frequency">Next arrival in 6 min</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">12:50 PM</div>
+                        <div class="frequency">Every 10 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:00 PM</div>
+                        <div class="frequency">Every 10 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:10 PM</div>
+                        <div class="frequency">Every 10 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:20 PM</div>
+                        <div class="frequency">Every 10 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:30 PM</div>
+                        <div class="frequency">Every 10 minutes</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="weekend-schedule" class="schedule-grid" style="display: none;">
+            <div class="schedule-card">
+                <div class="schedule-header">
+                    <h3>Main Campus Loop</h3>
+                    <p>Saturday - Sunday: 8:00 AM - 10:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot">
+                        <div class="time">8:00 AM</div>
+                        <div class="frequency">Every 30 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">8:30 AM</div>
+                        <div class="frequency">Every 30 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">9:00 AM</div>
+                        <div class="frequency">Every 30 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">9:30 AM</div>
+                        <div class="frequency">Every 30 minutes</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="schedule-card">
+                <div class="schedule-header" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                    <h3>Dormitory Express</h3>
+                    <p>Saturday - Sunday: 9:00 AM - 9:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot">
+                        <div class="time">9:00 AM</div>
+                        <div class="frequency">Every 45 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">9:45 AM</div>
+                        <div class="frequency">Every 45 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">10:30 AM</div>
+                        <div class="frequency">Every 45 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">11:15 AM</div>
+                        <div class="frequency">Every 45 minutes</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="holiday-schedule" class="schedule-grid" style="display: none;">
+            <div class="schedule-card">
+                <div class="schedule-header" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">
+                    <h3>Limited Service</h3>
+                    <p>Holiday Schedule: 10:00 AM - 6:00 PM</p>
+                </div>
+                <div class="schedule-content">
+                    <div class="time-slot">
+                        <div class="time">10:00 AM</div>
+                        <div class="frequency">Every 60 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">11:00 AM</div>
+                        <div class="frequency">Every 60 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">12:00 PM</div>
+                        <div class="frequency">Every 60 minutes</div>
+                    </div>
+                    <div class="time-slot">
+                        <div class="time">1:00 PM</div>
+                        <div class="frequency">Every 60 minutes</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+            const dateString = now.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            document.getElementById('currentTime').textContent = timeString;
+            document.getElementById('currentDate').textContent = dateString;
+        }
+
+        function showSchedule(type) {
+            // Hide all schedules
+            document.getElementById('weekday-schedule').style.display = 'none';
+            document.getElementById('weekend-schedule').style.display = 'none';
+            document.getElementById('holiday-schedule').style.display = 'none';
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected schedule and activate tab
+            document.getElementById(type + '-schedule').style.display = 'grid';
+            event.target.classList.add('active');
+        }
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+        updateTime(); // Initial call
+    </script>
+</body>
+</html>

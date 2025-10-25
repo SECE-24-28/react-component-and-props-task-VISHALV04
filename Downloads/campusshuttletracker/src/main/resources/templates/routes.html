@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Routes - Campus Shuttle Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; }
+        
+        .navbar { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding: 1rem 0; position: fixed; width: 100%; top: 0; z-index: 1000; box-shadow: 0 2px 20px rgba(0,0,0,0.1); }
+        .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: #2c3e50; }
+        .nav-links { display: flex; list-style: none; gap: 2rem; }
+        .nav-links a { text-decoration: none; color: #2c3e50; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover, .nav-links a.active { color: #3498db; }
+        
+        .container { max-width: 1200px; margin: 100px auto 2rem; padding: 0 2rem; }
+        .page-header { text-align: center; margin-bottom: 3rem; }
+        .page-header h1 { font-size: 2.5rem; color: #2c3e50; margin-bottom: 0.5rem; }
+        .page-header p { color: #7f8c8d; font-size: 1.1rem; }
+        
+        .route-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem; margin-bottom: 3rem; }
+        .route-card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition: transform 0.3s; }
+        .route-card:hover { transform: translateY(-5px); }
+        .route-header { padding: 2rem; background: linear-gradient(135deg, #3498db, #2980b9); color: white; }
+        .route-header h3 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .route-header p { opacity: 0.9; }
+        .route-content { padding: 2rem; }
+        .route-stops { margin-bottom: 2rem; }
+        .stop { display: flex; align-items: center; margin-bottom: 1rem; padding: 0.75rem; background: #f8f9fa; border-radius: 8px; }
+        .stop-number { width: 30px; height: 30px; background: #3498db; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 1rem; }
+        .stop-info h4 { color: #2c3e50; margin-bottom: 0.25rem; }
+        .stop-info p { color: #7f8c8d; font-size: 0.9rem; }
+        .route-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat { text-align: center; padding: 1rem; background: #f8f9fa; border-radius: 8px; }
+        .stat-value { font-size: 1.5rem; font-weight: bold; color: #3498db; }
+        .stat-label { font-size: 0.9rem; color: #7f8c8d; }
+        
+        .map-section { background: white; border-radius: 15px; padding: 2rem; margin-bottom: 3rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .map-placeholder { height: 400px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; }
+        
+        .active-shuttles { background: white; border-radius: 15px; padding: 2rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .shuttle-item { display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-bottom: 1px solid #e9ecef; }
+        .shuttle-item:last-child { border-bottom: none; }
+        .shuttle-info { display: flex; align-items: center; gap: 1rem; }
+        .shuttle-icon { width: 40px; height: 40px; background: #3498db; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .status { padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.85rem; font-weight: bold; }
+        .status.running { background: #d5f4e6; color: #27ae60; }
+        .status.stopped { background: #fadbd8; color: #e74c3c; }
+        
+        @media (max-width: 768px) {
+            .route-grid { grid-template-columns: 1fr; }
+            .route-stats { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🚌 Campus Shuttle</div>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/routes" class="active">Routes</a></li>
+                <li><a href="/schedule">Schedule</a></li>
+                <li><a href="/contact">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Campus Routes</h1>
+            <p>Explore all available shuttle routes and stops across campus</p>
+        </div>
+
+        <div class="route-grid">
+            <div class="route-card">
+                <div class="route-header">
+                    <h3>Main Campus Loop</h3>
+                    <p>Primary route connecting major campus buildings</p>
+                </div>
+                <div class="route-content">
+                    <div class="route-stats">
+                        <div class="stat">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">Stops</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">25</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                    </div>
+                    <div class="route-stops">
+                        <div class="stop">
+                            <div class="stop-number">1</div>
+                            <div class="stop-info">
+                                <h4>Student Center</h4>
+                                <p>Main hub for student activities</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">2</div>
+                            <div class="stop-info">
+                                <h4>Library Complex</h4>
+                                <p>Central and science libraries</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">3</div>
+                            <div class="stop-info">
+                                <h4>Engineering Building</h4>
+                                <p>College of Engineering</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="route-card">
+                <div class="route-header" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                    <h3>Dormitory Express</h3>
+                    <p>Direct service to residential areas</p>
+                </div>
+                <div class="route-content">
+                    <div class="route-stats">
+                        <div class="stat">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">Stops</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">1</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                    </div>
+                    <div class="route-stops">
+                        <div class="stop">
+                            <div class="stop-number">1</div>
+                            <div class="stop-info">
+                                <h4>North Dormitories</h4>
+                                <p>Freshman residence halls</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">2</div>
+                            <div class="stop-info">
+                                <h4>Dining Hall</h4>
+                                <p>Main campus dining facility</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">3</div>
+                            <div class="stop-info">
+                                <h4>South Dormitories</h4>
+                                <p>Upper-class housing</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="route-card">
+                <div class="route-header" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+                    <h3>Parking Shuttle</h3>
+                    <p>Connects remote parking to campus</p>
+                </div>
+                <div class="route-content">
+                    <div class="route-stats">
+                        <div class="stat">
+                            <div class="stat-value">6</div>
+                            <div class="stat-label">Stops</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">10</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">3</div>
+                            <div class="stat-label">Active</div>
+                        </div>
+                    </div>
+                    <div class="route-stops">
+                        <div class="stop">
+                            <div class="stop-number">1</div>
+                            <div class="stop-info">
+                                <h4>West Parking Lot</h4>
+                                <p>Main commuter parking</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">2</div>
+                            <div class="stop-info">
+                                <h4>East Parking Lot</h4>
+                                <p>Faculty and staff parking</p>
+                            </div>
+                        </div>
+                        <div class="stop">
+                            <div class="stop-number">3</div>
+                            <div class="stop-info">
+                                <h4>Campus Center</h4>
+                                <p>Central campus location</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-section">
+            <h2 style="margin-bottom: 2rem; color: #2c3e50;">Campus Route Map</h2>
+            <div class="map-placeholder">
+                <div style="text-align: center;">
+                    <i class="fas fa-map" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.7;"></i>
+                    <p>Interactive campus map with real-time shuttle locations</p>
+                    <p style="font-size: 0.9rem; opacity: 0.8; margin-top: 0.5rem;">Map integration coming soon</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="active-shuttles">
+            <h2 style="margin-bottom: 2rem; color: #2c3e50;">Active Shuttles by Route</h2>
+            <div th:if="${shuttles.empty}" style="text-align: center; padding: 3rem; color: #7f8c8d;">
+                <i class="fas fa-bus" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <h3>No active shuttles</h3>
+                <p>Check back later or visit the dashboard to add shuttles</p>
+            </div>
+            
+            <div th:if="${!shuttles.empty}">
+                <div class="shuttle-item" th:each="shuttle : ${shuttles}">
+                    <div class="shuttle-info">
+                        <div class="shuttle-icon">
+                            <i class="fas fa-bus"></i>
+                        </div>
+                        <div>
+                            <h4 th:text="${shuttle.routeName}" style="color: #2c3e50; margin-bottom: 0.25rem;">Route Name</h4>
+                            <p style="color: #7f8c8d; font-size: 0.9rem;">
+                                Driver: <span th:text="${shuttle.driverName}">Driver Name</span> • 
+                                Location: <span th:text="${shuttle.currentLocation}">Current Location</span>
+                            </p>
+                        </div>
+                    </div>
+                    <span class="status" th:classappend="${shuttle.status.toLowerCase()}" th:text="${shuttle.status}">Status</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
